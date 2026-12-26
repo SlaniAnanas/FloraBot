@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flora.bot</title>
+<style>
+  body { font-family: sans-serif; text-align: center; margin: 0; padding: 32px 16px;
+         background: #e8f3e4; color: #17351f; }
+  button { display: block; width: 100%; max-width: 320px; margin: 16px auto;
+           padding: 22px; font-size: 22px; border: 0; border-radius: 14px;
+           background: #2f7d44; color: white; }
+  #ugasi { background: #4a5a4e; }
+  button:disabled { opacity: .4; }
+  p { font-size: 20px; }
+</style>
+</head>
+<body>
+  <h1>Flora.bot</h1>
+  <p id="stanje">Povezivanje...</p>
+  <button id="upali" disabled>Upali lampicu</button>
+  <button id="ugasi" disabled>Ugasi lampicu</button>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+  // mora da bude isto kao u Arduino programu
+  const TEMA_KOMANDA = 'florabot-k7q2x9/komanda';
+  const TEMA_STANJE = 'florabot-k7q2x9/stanje';
+
+  const stanje = document.getElementById('stanje');
+  const upali = document.getElementById('upali');
+  const ugasi = document.getElementById('ugasi');
+
+  function dugmad(ukljucena) {
+    upali.disabled = ugasi.disabled = !ukljucena;
+  }
+
+  const klijent = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+
+  klijent.on('connect', () => {
+    stanje.textContent = 'Cekam robota...';
+    klijent.subscribe(TEMA_STANJE);
+  });
+
+  klijent.on('message', (tema, podaci) => {
+    const poruka = podaci.toString();
+    if (poruka === 'offline') {
+      stanje.textContent = 'Robot nije povezan';
+      dugmad(false);
+    } else {
+      stanje.textContent = 'Lampica je ' + (poruka === 'upaljena' ? 'upaljena' : 'ugasena');
+      dugmad(true);
+    }
+  });
+
+  klijent.on('close', () => {
+    stanje.textContent = 'Nema veze sa internetom';
+    dugmad(false);
+  });
+
+  upali.onclick = () => klijent.publish(TEMA_KOMANDA, 'upali');
+  ugasi.onclick = () => klijent.publish(TEMA_KOMANDA, 'ugasi');
+</script>
+</body>
+</html>
