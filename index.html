@@ -13,16 +13,29 @@
   #ugasi { background: #4a5a4e; }
   button:disabled { opacity: .4; }
   p { font-size: 20px; }
+  input { display: block; box-sizing: border-box; width: 100%; max-width: 320px;
+          margin: 12px auto; padding: 16px; font-size: 20px; text-align: center; }
 </style>
 </head>
 <body>
   <h1>Flora.bot</h1>
+
+  <form id="prijava">
+    <input id="sifra" type="password" placeholder="Unesi sifru">
+    <button>Otkljucaj</button>
+    <p id="greska"></p>
+  </form>
+
+  <div id="kontrole" hidden>
   <p id="stanje">Povezivanje...</p>
   <button id="upali" disabled>Upali lampicu</button>
   <button id="ugasi" disabled>Ugasi lampicu</button>
+  </div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
+  const SIFRA = '1234';   // promeni u svoju sifru
+
   // mora da bude isto kao u Arduino programu
   const TEMA_KOMANDA = 'florabot-k7q2x9/komanda';
   const TEMA_STANJE = 'florabot-k7q2x9/stanje';
@@ -35,7 +48,10 @@
     upali.disabled = ugasi.disabled = !ukljucena;
   }
 
-  const klijent = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+  let klijent;
+
+  function pokreni() {
+  klijent = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
 
   klijent.on('connect', () => {
     stanje.textContent = 'Cekam robota...';
@@ -57,6 +73,19 @@
     stanje.textContent = 'Nema veze sa internetom';
     dugmad(false);
   });
+
+  }
+
+  document.getElementById('prijava').onsubmit = (dogadjaj) => {
+    dogadjaj.preventDefault();
+    if (document.getElementById('sifra').value !== SIFRA) {
+      document.getElementById('greska').textContent = 'Pogresna sifra';
+      return;
+    }
+    document.getElementById('prijava').hidden = true;
+    document.getElementById('kontrole').hidden = false;
+    pokreni();
+  };
 
   upali.onclick = () => klijent.publish(TEMA_KOMANDA, 'upali');
   ugasi.onclick = () => klijent.publish(TEMA_KOMANDA, 'ugasi');
