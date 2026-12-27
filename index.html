@@ -120,7 +120,7 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-  const SIFRA = '1234';                        // promeni
+  const OTISAK = 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4;                        // promeni
   const TEMA = 'florabot-k7q2x9';              // isto kao u Arduino programu
   const el = (id) => document.getElementById(id);
   let klijent, poslednjeStanje = 0, drzanje;
@@ -169,13 +169,16 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
       el('veza').textContent = 'Robot se ne javlja';
   }, 1000);
 
-  el('prijava').onsubmit = (e) => {
-    e.preventDefault();
-    if (el('sifra').value !== SIFRA) { el('greska').textContent = 'Pogresna sifra'; return; }
-    el('prijava').hidden = true;
-    el('aplikacija').hidden = false;
-    pokreni();
-  };
+el('prijava').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(el('sifra').value));
+  const h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  if (h !== OTISAK) { el('greska').textContent = 'Pogresna sifra'; return; }
+  el('prijava').hidden = true;
+  el('aplikacija').hidden = false;
+  pokreni();
+};
 
   document.querySelectorAll('nav button').forEach((dugme) => dugme.onclick = () => {
     pusti();
