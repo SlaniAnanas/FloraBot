@@ -22,17 +22,55 @@
   .drzi { touch-action: none; padding: 30px; }
   #stop { background: #b3342b; }
 
-  .red:has(#prekidacSvetla) { background: green; color: white; }
-  .red:has(#prekidacSvetla:checked) { background: yellowgreen; color: white; }
+  .red:has(#prekidacSvetla) { background: #1b2420; color: white; }
+  .red:has(#prekidacSvetla:checked) { background: grey; color: white; }
 
-  .red:has(#autoVoda) { background: green; color: white; }
-  .red:has(#autoVoda:checked) { background: yellowgreen; color: white; }
+  .red:has(#autoVoda) { background: orange; color: white; }
+  .red:has(#autoVoda:checked) { background: lightsalmon; color: white; }
 
-  .red:has(#autoSvetlo) { background: green; color: white; }
-  .red:has(#autoSvetlo:checked) { background: yellowgreen; color: white; }
+  .red:has(#autoSvetlo) { background: orange; color: white; }
+  .red:has(#autoSvetlo:checked) { background: lightsalmon; color: white; }
 
-  .red:has(#autoSunce) { background: green; color: white; }
-  .red:has(#autoSunce:checked) { background: yellowgreen; color: white; }
+  .red:has(#autoSunce) { background: orange; color: white; }
+  .red:has(#autoSunce:checked) { background: lightsalmon; color: white; }
+  /* pozadina cele stranice */
+body { background: lightblue; color: black; }
+
+/* redovi sa parametrima */
+#parametri .red { background: #40916d; color: white; }
+
+/* vrednosti parametara (brojevi) */
+#parametri .red b { color: white; }
+
+/* polja oko slajdera */
+.klizac { background: white; color: black; }
+
+/* slajderi */
+input[type=range] { accent-color: #ffa500; }
+
+/* checkboxovi */
+input[type=checkbox] { accent-color: red; }
+/* polja oko parametara */
+#parametri .red { background: 40916c; color: white;
+                  border: 3px solid green; }
+
+/* dugmad za stranice (Parametri, Automatika, Rucno) */
+nav button { background: gray; color: white; }
+nav button[data-strana="parametri"]  { background: #40916c; }
+nav button[data-strana="automatika"] { background: orange; }
+nav button[data-strana="rucno"]      { background: #1b2420; }
+nav button.aktivan { outline: 4px solid black; }
+/* NAPRED */
+button[data-smer="napred"] { background: #1b2420; color: white; }
+
+/* NAZAD */
+button[data-smer="nazad"] { background: #1b2420; color: white; }
+
+/* Zalij biljku */
+#zalij { background: #1b2420; color: white; }
+
+/* STOP (ako zelis i njega) */
+#stop { background: darkred; color: white; }
 </style>
 </head>
 <body>
