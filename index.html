@@ -64,8 +64,7 @@
     <button id="stop">STOP</button>
     <button class="drzi" data-smer="nazad">NAZAD (drzi)</button>
     <button id="zalij">Zalij biljku</button>
-    <button id="upali">Upali svetlo</button>
-    <button id="ugasi">Ugasi svetlo</button>
+    <label class="red">Svetlo <input type="checkbox" id="prekidacSvetla"></label>
   </section>
 </div>
 
@@ -89,6 +88,7 @@
     el('kretanje').textContent = ['nazad', 'stoji', 'napred'][s.smer + 1];
     el('pumpa').textContent = s.pumpa ? 'radi' : 'stoji';
     el('svetlo').textContent = s.svetlo ? 'upaljeno' : 'ugaseno';
+    el('prekidacSvetla').checked = !!s.svetlo;
     ['autoVoda', 'autoSvetlo', 'autoSunce'].forEach((k) => el(k).checked = !!s[k]);
     ['suvo', 'mrak', 'razlika', 'trajanje'].forEach((k) => {
       if (document.activeElement !== el(k)) postavi(el(k), s[k]);
@@ -163,8 +163,8 @@
 
   el('stop').onclick = () => { pusti(); salji('stop'); };
   el('zalij').onclick = () => salji('zalij');
-  el('upali').onclick = () => salji('upali');
-  el('ugasi').onclick = () => salji('ugasi');
+  el('prekidacSvetla').onchange = () =>
+    salji(el('prekidacSvetla').checked ? 'upali' : 'ugasi');
 </script>
 </body>
 </html>
