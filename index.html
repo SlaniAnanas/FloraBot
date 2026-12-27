@@ -5,90 +5,166 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flora.bot</title>
 <style>
-  body { font-family: sans-serif; text-align: center; margin: 0; padding: 32px 16px;
-         background: #e8f3e4; color: #17351f; }
-  button { display: block; width: 100%; max-width: 320px; margin: 16px auto;
-           padding: 22px; font-size: 22px; border: 0; border-radius: 14px;
-           background: #2f7d44; color: white; }
-  #ugasi { background: #4a5a4e; }
-  button:disabled { opacity: .4; }
-  p { font-size: 20px; }
-  input { display: block; box-sizing: border-box; width: 100%; max-width: 320px;
-          margin: 12px auto; padding: 16px; font-size: 20px; text-align: center; }
+  body { font-family: sans-serif; max-width: 420px; margin: 0 auto; padding: 16px;
+         background: #e8f3e4; color: #17351f; text-align: center; }
+  button, input { font-size: 18px; }
+  button { padding: 16px; border: 0; border-radius: 12px; background: #2f7d44; color: white;
+           width: 100%; margin: 6px 0; user-select: none; -webkit-user-select: none; }
+  nav { display: flex; gap: 6px; }
+  nav button { background: #b9d3b4; color: #17351f; font-size: 15px; padding: 12px 4px; }
+  nav button.aktivan { background: #2f7d44; color: white; }
+  .red { display: flex; justify-content: space-between; align-items: center; background: white;
+         border-radius: 10px; padding: 14px; margin: 8px 0; }
+  .klizac { background: white; border-radius: 10px; padding: 12px; margin: 8px 0; }
+  input[type=range] { width: 100%; }
+  input[type=checkbox] { width: 26px; height: 26px; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 14px; }
+  .drzi { touch-action: none; padding: 30px; }
+  #stop { background: #b3342b; }
 </style>
 </head>
 <body>
-  <h1>Flora.bot</h1>
+<h1>Flora.bot</h1>
 
-  <form id="prijava">
-    <input id="sifra" type="password" placeholder="Unesi sifru">
-    <button>Otkljucaj</button>
-    <p id="greska"></p>
-  </form>
+<form id="prijava">
+  <input id="sifra" type="password" placeholder="Unesi sifru">
+  <button>Otkljucaj</button>
+  <p id="greska"></p>
+</form>
 
-  <div id="kontrole" hidden>
-  <p id="stanje">Povezivanje...</p>
-  <button id="upali" disabled>Upali lampicu</button>
-  <button id="ugasi" disabled>Ugasi lampicu</button>
-  </div>
+<div id="aplikacija" hidden>
+  <p id="veza">Povezivanje...</p>
+  <nav>
+    <button class="aktivan" data-strana="parametri">Parametri</button>
+    <button data-strana="automatika">Automatika</button>
+    <button data-strana="rucno">Rucno</button>
+  </nav>
+
+  <section id="parametri">
+    <div class="red">Vlaga zemlje <b id="vlaga">-</b></div>
+    <div class="red">Svetlost napred <b id="napred">-</b></div>
+    <div class="red">Svetlost nazad <b id="nazad">-</b></div>
+    <div class="red">Kretanje <b id="kretanje">-</b></div>
+    <div class="red">Pumpa <b id="pumpa">-</b></div>
+    <div class="red">Svetlo <b id="svetlo">-</b></div>
+  </section>
+
+  <section id="automatika" hidden>
+    <label class="red">Automatsko zalivanje <input type="checkbox" id="autoVoda"></label>
+    <label class="red">Automatsko svetlo <input type="checkbox" id="autoSvetlo"></label>
+    <label class="red">Pracenje sunca <input type="checkbox" id="autoSunce"></label>
+    <div class="klizac">Zalij kad je vlaga ispod <b></b>%<input type="range" id="suvo" min="0" max="100"></div>
+    <div class="klizac">Upali svetlo ispod <b></b>%<input type="range" id="mrak" min="0" max="100"></div>
+    <div class="klizac">Kreni kad je razlika veca od <b></b>%<input type="range" id="razlika" min="2" max="50"></div>
+    <div class="klizac">Trajanje zalivanja <b></b> s<input type="range" id="trajanje" min="1" max="5"></div>
+  </section>
+
+  <section id="rucno" hidden>
+    <button class="drzi" data-smer="napred">NAPRED (drzi)</button>
+    <button id="stop">STOP</button>
+    <button class="drzi" data-smer="nazad">NAZAD (drzi)</button>
+    <button id="zalij">Zalij biljku</button>
+    <button id="upali">Upali svetlo</button>
+    <button id="ugasi">Ugasi svetlo</button>
+  </section>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-  const SIFRA = '1234';   // promeni u svoju sifru
+  const SIFRA = '1234';                        // promeni
+  const TEMA = 'florabot-k7q2x9';              // isto kao u Arduino programu
+  const el = (id) => document.getElementById(id);
+  let klijent, poslednjeStanje = 0, drzanje;
 
-  // mora da bude isto kao u Arduino programu
-  const TEMA_KOMANDA = 'florabot-k7q2x9/komanda';
-  const TEMA_STANJE = 'florabot-k7q2x9/stanje';
-
-  const stanje = document.getElementById('stanje');
-  const upali = document.getElementById('upali');
-  const ugasi = document.getElementById('ugasi');
-
-  function dugmad(ukljucena) {
-    upali.disabled = ugasi.disabled = !ukljucena;
+  function salji(poruka) {
+    if (klijent && klijent.connected) klijent.publish(TEMA + '/komanda', poruka);
   }
 
-  let klijent;
+  function prikazi(s) {
+    poslednjeStanje = Date.now();
+    el('veza').textContent = 'Robot je povezan';
+    el('vlaga').textContent = s.vlaga < 0 ? '-' : s.vlaga + '%';
+    el('napred').textContent = s.napred + '%';
+    el('nazad').textContent = s.nazad + '%';
+    el('kretanje').textContent = ['nazad', 'stoji', 'napred'][s.smer + 1];
+    el('pumpa').textContent = s.pumpa ? 'radi' : 'stoji';
+    el('svetlo').textContent = s.svetlo ? 'upaljeno' : 'ugaseno';
+    ['autoVoda', 'autoSvetlo', 'autoSunce'].forEach((k) => el(k).checked = !!s[k]);
+    ['suvo', 'mrak', 'razlika', 'trajanje'].forEach((k) => {
+      if (document.activeElement !== el(k)) postavi(el(k), s[k]);
+    });
+  }
+
+  function postavi(klizac, v) {
+    klizac.value = v;
+    klizac.parentElement.querySelector('b').textContent = v;
+  }
 
   function pokreni() {
-  klijent = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
-
-  klijent.on('connect', () => {
-    stanje.textContent = 'Cekam robota...';
-    klijent.subscribe(TEMA_STANJE);
-  });
-
-  klijent.on('message', (tema, podaci) => {
-    const poruka = podaci.toString();
-    if (poruka === 'offline') {
-      stanje.textContent = 'Robot nije povezan';
-      dugmad(false);
-    } else {
-      stanje.textContent = 'Lampica je ' + (poruka === 'upaljena' ? 'upaljena' : 'ugasena');
-      dugmad(true);
-    }
-  });
-
-  klijent.on('close', () => {
-    stanje.textContent = 'Nema veze sa internetom';
-    dugmad(false);
-  });
-
+    klijent = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+    klijent.on('connect', () => {
+      el('veza').textContent = 'Cekam robota...';
+      klijent.subscribe(TEMA + '/stanje');
+    });
+    klijent.on('message', (tema, podaci) => {
+      const tekst = podaci.toString();
+      if (tekst === 'offline') el('veza').textContent = 'Robot nije povezan';
+      else prikazi(JSON.parse(tekst));
+    });
+    klijent.on('close', () => el('veza').textContent = 'Nema veze sa internetom');
   }
 
-  document.getElementById('prijava').onsubmit = (dogadjaj) => {
-    dogadjaj.preventDefault();
-    if (document.getElementById('sifra').value !== SIFRA) {
-      document.getElementById('greska').textContent = 'Pogresna sifra';
-      return;
-    }
-    document.getElementById('prijava').hidden = true;
-    document.getElementById('kontrole').hidden = false;
+  setInterval(() => {
+    if (poslednjeStanje && Date.now() - poslednjeStanje > 5000)
+      el('veza').textContent = 'Robot se ne javlja';
+  }, 1000);
+
+  el('prijava').onsubmit = (e) => {
+    e.preventDefault();
+    if (el('sifra').value !== SIFRA) { el('greska').textContent = 'Pogresna sifra'; return; }
+    el('prijava').hidden = true;
+    el('aplikacija').hidden = false;
     pokreni();
   };
 
-  upali.onclick = () => klijent.publish(TEMA_KOMANDA, 'upali');
-  ugasi.onclick = () => klijent.publish(TEMA_KOMANDA, 'ugasi');
+  document.querySelectorAll('nav button').forEach((dugme) => dugme.onclick = () => {
+    pusti();
+    document.querySelectorAll('nav button').forEach((d) => {
+      d.classList.toggle('aktivan', d === dugme);
+      el(d.dataset.strana).hidden = d !== dugme;
+    });
+  });
+
+  ['autoVoda', 'autoSvetlo', 'autoSunce'].forEach((k) =>
+    el(k).onchange = () => salji(k + '=' + (el(k).checked ? 1 : 0)));
+
+  ['suvo', 'mrak', 'razlika', 'trajanje'].forEach((k) => {
+    el(k).oninput = () => postavi(el(k), el(k).value);
+    el(k).onchange = () => { salji(k + '=' + el(k).value); el(k).blur(); };
+  });
+
+  // dok drzis dugme, komanda se ponavlja
+  function pusti() {
+    if (!drzanje) return;
+    clearInterval(drzanje);
+    drzanje = null;
+    salji('stani');
+  }
+  document.querySelectorAll('.drzi').forEach((dugme) => {
+    dugme.onpointerdown = () => {
+      pusti();
+      salji(dugme.dataset.smer);
+      drzanje = setInterval(() => salji(dugme.dataset.smer), 300);
+    };
+    dugme.onpointerup = dugme.onpointerleave = dugme.onpointercancel = pusti;
+    dugme.oncontextmenu = (e) => e.preventDefault();
+  });
+  document.addEventListener('visibilitychange', pusti);
+
+  el('stop').onclick = () => { pusti(); salji('stop'); };
+  el('zalij').onclick = () => salji('zalij');
+  el('upali').onclick = () => salji('upali');
+  el('ugasi').onclick = () => salji('ugasi');
 </script>
 </body>
 </html>
