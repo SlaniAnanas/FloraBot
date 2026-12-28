@@ -71,6 +71,10 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
 
 /* STOP (ako zelis i njega) */
 #stop { background: darkred; color: white; }
+
+/* novi slajderi */
+#boxSvetlo, #boxSunce { background: orange; color: white; }
+#boxSvetlo.ukljucen, #boxSunce.ukljucen { background: lightsalmon; }
 </style>
 </head>
 <body>
@@ -101,8 +105,8 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
 
   <section id="automatika" hidden>
     <label class="red">Automatsko zalivanje <input type="checkbox" id="autoVoda"></label>
-    <label class="red">Automatsko svetlo <input type="checkbox" id="autoSvetlo"></label>
-    <label class="red">Pracenje sunca <input type="checkbox" id="autoSunce"></label>
+    <div class="klizac" id="boxSvetlo">Automatsko svetlo: <b>iskljuceno</b><input type="range" id="autoSvetlo" min="0" max="17" value="0"></div>
+    <div class="klizac" id="boxSunce">Sunce: <b>ugaseno</b><input type="range" id="sunce" min="-1" max="1" value="0"></div>
     <div class="klizac">Zalij kad je vlaga ispod <b></b>%<input type="range" id="suvo" min="0" max="100"></div>
     <div class="klizac">Upali svetlo ispod <b></b>%<input type="range" id="mrak" min="0" max="100"></div>
     <div class="klizac">Kreni kad je razlika veca od <b></b>%<input type="range" id="razlika" min="2" max="50"></div>
@@ -139,15 +143,26 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
     el('pumpa').textContent = s.pumpa ? 'radi' : 'stoji';
     el('svetlo').textContent = s.svetlo ? 'upaljeno' : 'ugaseno';
     el('prekidacSvetla').checked = !!s.svetlo;
-    ['autoVoda', 'autoSvetlo', 'autoSunce'].forEach((k) => el(k).checked = !!s[k]);
-    ['suvo', 'mrak', 'razlika', 'trajanje'].forEach((k) => {
+    el('autoVoda').checked = !!s.autoVoda;
+    ['suvo', 'mrak', 'razlika', 'trajanje', 'autoSvetlo', 'sunce'].forEach((k) => {
       if (document.activeElement !== el(k)) postavi(el(k), s[k]);
     });
   }
 
+  function opis(id, v) {
+    v = Number(v);
+    if (id === 'sunce') return ['bezi od sunca', 'ugaseno', 'prati sunce'][v + 1];
+    if (id !== 'autoSvetlo') return v;
+    if (v === 0) return 'iskljuceno';
+    if (v === 17) return 'gori dok je mrak';
+    return 'gasi se posle ' + (v / 2) + ' h';
+  }
+
   function postavi(klizac, v) {
     klizac.value = v;
-    klizac.parentElement.querySelector('b').textContent = v;
+    klizac.parentElement.querySelector('b').textContent = opis(klizac.id, v);
+    if (klizac.id === 'sunce' || klizac.id === 'autoSvetlo')
+      klizac.parentElement.classList.toggle('ukljucen', Number(v) !== 0);
   }
 
   function pokreni() {
@@ -188,10 +203,9 @@ el('prijava').onsubmit = async (e) => {
     });
   });
 
-  ['autoVoda', 'autoSvetlo', 'autoSunce'].forEach((k) =>
-    el(k).onchange = () => salji(k + '=' + (el(k).checked ? 1 : 0)));
+  el('autoVoda').onchange = () => salji('autoVoda=' + (el('autoVoda').checked ? 1 : 0));
 
-  ['suvo', 'mrak', 'razlika', 'trajanje'].forEach((k) => {
+  ['suvo', 'mrak', 'razlika', 'trajanje', 'autoSvetlo', 'sunce'].forEach((k) => {
     el(k).oninput = () => postavi(el(k), el(k).value);
     el(k).onchange = () => { salji(k + '=' + el(k).value); el(k).blur(); };
   });
