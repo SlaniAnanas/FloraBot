@@ -97,8 +97,8 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
     <div class="red">Vlaga zemlje <b id="vlaga">-</b></div>
     <div class="red">Svetlost napred <b id="napred">-</b></div>
     <div class="red">Svetlost nazad <b id="nazad">-</b></div>
-    <div class="red">Razdaljina napred <b id="distN">-</b></div>
-    <div class="red">Razdaljina nazad <b id="distZ">-</b></div>
+    <div class="red">Prepreka napred <b id="prepN">-</b></div>
+    <div class="red">Prepreka nazad <b id="prepZ">-</b></div>
     <div class="red">Kretanje <b id="kretanje">-</b></div>
     <div class="red">Pumpa <b id="pumpa">-</b></div>
     <div class="red">Svetlo <b id="svetlo">-</b></div>
@@ -111,7 +111,6 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
     <div class="klizac">Zalij kad je vlaga ispod <b></b>%<input type="range" id="suvo" min="0" max="100"></div>
     <div class="klizac">Upali svetlo ispod <b></b>%<input type="range" id="mrak" min="0" max="100"></div>
     <div class="klizac">Kreni kad je razlika veca od <b></b>%<input type="range" id="razlika" min="2" max="50"></div>
-    <div class="klizac">Stani kad je prepreka bliza od <b></b> cm<input type="range" id="blizina" min="5" max="50"></div>
     <div class="klizac">Trajanje zalivanja <b></b> s<input type="range" id="trajanje" min="1" max="5"></div>
   </section>
 
@@ -142,19 +141,18 @@ button[data-smer="nazad"] { background: #1b2420; color: white; }
     el('napred').textContent = s.napred + '%';
     el('nazad').textContent = s.nazad + '%';
     el('kretanje').textContent = ['nazad', 'stoji', 'napred'][s.smer + 1];
-    const cm = (d) => d > 400 ? 'slobodno' : d + ' cm';
-    el('distN').textContent = cm(s.distN);
-    el('distZ').textContent = cm(s.distZ);
+    el('prepN').textContent = s.prepN ? 'DA' : 'NE';
+    el('prepZ').textContent = s.prepZ ? 'DA' : 'NE';
     const prepreke = [];
-    if (s.distN <= s.blizina) prepreke.push('napred');
-    if (s.distZ <= s.blizina) prepreke.push('nazad');
+    if (s.prepN) prepreke.push('napred');
+    if (s.prepZ) prepreke.push('nazad');
     el('upozorenje').hidden = prepreke.length === 0;
     el('upozorenje').textContent = 'Prepreka: ' + prepreke.join(' i ');
     el('pumpa').textContent = s.pumpa ? 'radi' : 'stoji';
     el('svetlo').textContent = s.svetlo ? 'upaljeno' : 'ugaseno';
     el('prekidacSvetla').checked = !!s.svetlo;
     el('autoVoda').checked = !!s.autoVoda;
-    ['suvo', 'mrak', 'razlika', 'trajanje', 'blizina', 'autoSvetlo', 'sunce'].forEach((k) => {
+    ['suvo', 'mrak', 'razlika', 'trajanje', 'autoSvetlo', 'sunce'].forEach((k) => {
       if (document.activeElement !== el(k)) postavi(el(k), s[k]);
     });
   }
@@ -215,7 +213,7 @@ el('prijava').onsubmit = async (e) => {
 
   el('autoVoda').onchange = () => salji('autoVoda=' + (el('autoVoda').checked ? 1 : 0));
 
-  ['suvo', 'mrak', 'razlika', 'trajanje', 'blizina', 'autoSvetlo', 'sunce'].forEach((k) => {
+  ['suvo', 'mrak', 'razlika', 'trajanje', 'autoSvetlo', 'sunce'].forEach((k) => {
     el(k).oninput = () => postavi(el(k), el(k).value);
     el(k).onchange = () => { salji(k + '=' + el(k).value); el(k).blur(); };
   });
